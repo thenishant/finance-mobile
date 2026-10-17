@@ -11,7 +11,8 @@ import {NativeStackNavigationProp} from "@react-navigation/native-stack";
 import {useMutation, useQueryClient} from "@tanstack/react-query";
 
 import {Screen} from "../../components/common/ui/Screen";
-import {Button, Input, PillGroup} from "../../components/common/ui";
+import {Input, PillGroup} from "../../components/common/ui";
+import {Button} from "../../components/Button";
 
 import {AppStackParamList} from "../../navigation/AppStack";
 

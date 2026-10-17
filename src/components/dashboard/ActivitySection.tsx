@@ -45,10 +45,10 @@ function transactionIcon(
 }
 
 export default function ActivitySection({
-                                                      transactions,
-                                                      onPressTransaction,
-                                                      onPressSeeAll,
-                                                  }: Props) {
+                                            transactions,
+                                            onPressTransaction,
+                                            onPressSeeAll,
+                                        }: Props) {
     const visible = transactions.slice(0, 5);
 
     return (

@@ -1,193 +1,270 @@
 import React, {useEffect, useState} from "react";
-import {Alert, Modal, Pressable, StyleSheet, Text, View} from "react-native";
-import {Calendar} from "react-native-calendars";
-import {KeyboardAwareScrollView} from "react-native-keyboard-aware-scroll-view";
-import {RouteProp, useNavigation, useRoute} from "@react-navigation/native";
+import {ActivityIndicator, Alert, Pressable, StyleSheet, Text, TextInput, View,} from "react-native";
+
+import {RouteProp, useNavigation, useRoute,} from "@react-navigation/native";
 import {NativeStackNavigationProp} from "@react-navigation/native-stack";
 
-import {Screen} from "../../components/common/ui/Screen";
-import {Button, Input} from "../../components/common/ui";
-import {AmountInput} from "../../components/common/ui/AmountInput";
-import {TransactionTypeSection} from "../../components/common/transactions/TransactionTypeSection";
+import {useMutation, useQuery, useQueryClient,} from "@tanstack/react-query";
 
-import {useTransactionDraft} from "../../stores/useTransactionDraft";
-import {useCreateTransaction} from "../../hooks/useCreateTransaction";
+import {KeyboardAwareScrollView} from "react-native-keyboard-aware-scroll-view";
+import {useSafeAreaInsets} from "react-native-safe-area-context";
+import {LinearGradient} from "expo-linear-gradient";
+import {Calendar} from "react-native-calendars";
+import Ionicons from "@expo/vector-icons/Ionicons";
+
+import {AppScreen} from "../../ui";
+import {Spacer} from "../../components";
+import {Body, Caption} from "../../components/typography";
+import {Button} from "../../components/Button";
+import BottomSheet from "../../components/common/BottomSheet";
+import ListRow from "../../components/common/ListRow";
+import AppIcon from "../../components/common/AppIcon";
+import SectionCard from "../../components/common/SectionCard";
+
 import {AppStackParamList} from "../../navigation/AppStack";
-import {transactionColors} from "../../design/transactionColors";
+import {useCreateTransaction} from "../../hooks/useCreateTransaction";
+import {transactionService, UpdateTransactionRequest,} from "../../services/transaction.service";
 
-import {useMutation, useQuery, useQueryClient} from "@tanstack/react-query";
-import {transactionService, UpdateTransactionRequest} from "../../services/transaction.service";
-import {Transaction, TRANSACTION_TYPES_LABELS} from "../../types/transaction";
-import {colors} from "../../design";
+import {Transaction, TRANSACTION_TYPES_LABELS, TransactionType,} from "../../types/transaction";
+
+import {LeafCategory} from "../../types/category";
+import {FinancialAccount} from "../../types/api.types";
+
+import {colors, radius, shadows, spacing} from "../../design";
+import {FinanceIconType} from "../../design/icons";
 
 type Nav = NativeStackNavigationProp<AppStackParamList>;
+type Route = RouteProp<AppStackParamList, "AddTransaction">;
 
-type AddTransactionRoute = RouteProp<AppStackParamList, "AddTransaction">;
+const formatIndianNumber = (value: string) => {
+    if (!value) return "";
 
-const AddTransactionScreen = () => {
-    const navigation = useNavigation<Nav>();
-    const route = useRoute<AddTransactionRoute>();
-    const queryClient = useQueryClient();
+    const [whole, decimal] = value.split(".");
+    const formatted = Number(whole || 0).toLocaleString("en-IN");
 
-    const isEdit = route.params?.mode === "edit";
-    const transactionId = route.params?.transactionId;
+    return decimal !== undefined
+        ? `${formatted}.${decimal}`
+        : value.endsWith(".")
+            ? `${formatted}.`
+            : formatted;
+};
 
-    const mutation = useCreateTransaction();
-
-    const updateMutation = useMutation<Transaction, Error, UpdateTransactionRequest>({
-        mutationFn: (payload) =>
-            transactionService.update(
-                transactionId!,
-                payload
-            ),
-
-        onSuccess: async () => {
-            reset();
-            await queryClient.invalidateQueries({
-                queryKey: ["transactions"],
-            });
-            navigation.goBack();
-        },
-    });
-
-    const transactionType = useTransactionDraft((s) => s.transactionType);
-    const setTransactionType = useTransactionDraft((s) => s.setTransactionType);
-
-    const amount = useTransactionDraft((s) => s.amount);
-    const setAmount = useTransactionDraft((s) => s.setAmount);
-
-    const note = useTransactionDraft((s) => s.note);
-    const setNote = useTransactionDraft((s) => s.setNote);
-    const sourceAccount = useTransactionDraft((s) => s.sourceAccount);
-    const destinationAccount = useTransactionDraft((s) => s.destinationAccount);
-
-    const selectedCategory = useTransactionDraft((s) => s.selectedCategory);
-    const setSelectedCategory = useTransactionDraft((s) => s.setSelectedCategory);
-    const setSourceAccount = useTransactionDraft((s) => s.setSourceAccount);
-    const setDestinationAccount = useTransactionDraft((s) => s.setDestinationAccount);
-    const date = useTransactionDraft((s) => s.date);
-    const setDate = useTransactionDraft((s) => s.setDate);
-    const reset = useTransactionDraft((s) => s.reset);
-
-    const {data: transaction, isLoading} = useQuery<Transaction>({
-        queryKey: ["transaction", transactionId],
-        queryFn: () => transactionService.getById(transactionId!),
-        enabled: isEdit && !!transactionId,
-    });
-
-    const theme = transactionColors[transactionType];
-    const [calendarVisible, setCalendarVisible] = useState(false);
-    const displayDate = new Intl.DateTimeFormat("en-IN", {
+const formatDate = (date: Date) =>
+    new Intl.DateTimeFormat("en-IN", {
         day: "numeric",
         month: "short",
         year: "numeric",
     }).format(date);
-    const formatBalance = (balance?: string | number) => {
-        if (balance == null) return undefined;
-        return `₹${Number(balance).toLocaleString("en-IN")}`;
-    };
-    useEffect(() => {
-        return () => {
-            if (!isEdit) {
-                reset();
+
+interface SelectionRowProps {
+    icon: FinanceIconType;
+    title: string;
+    subtitle: string;
+    value: string;
+    onPress: () => void;
+}
+
+const SelectionRow = ({
+                          icon,
+                          title,
+                          subtitle,
+                          value,
+                          onPress,
+                      }: SelectionRowProps) => (
+    <View style={styles.divider}>
+        <ListRow
+            onPress={onPress}
+            left={<AppIcon type={icon}/>}
+            title={<Body>{title}</Body>}
+            subtitle={
+                <Caption color="textSecondary">
+                    {subtitle}
+                </Caption>
             }
-        };
-    }, [isEdit, reset]);
+            trailing={
+                <View style={styles.rowAction}>
+                    <Body
+                        weight="medium"
+                        color={
+                            value === "Select"
+                                ? colors.textMuted
+                                : colors.text
+                        }
+                        numberOfLines={1}
+                    >
+                        {value}
+                    </Body>
+
+                    <Ionicons
+                        name="chevron-forward"
+                        size={16}
+                        color={colors.textMuted}
+                    />
+                </View>
+            }
+        />
+    </View>
+);
+
+const AddTransactionScreen = () => {
+    const navigation = useNavigation<Nav>();
+    const route = useRoute<Route>();
+    const queryClient = useQueryClient();
+    const insets = useSafeAreaInsets();
+
+    const isEdit = route.params?.mode === "edit";
+    const transactionId = route.params?.transactionId;
+
+    const [transactionType, setTransactionType] =
+        useState<TransactionType>("EXPENSE");
+    const [amount, setAmount] = useState("");
+    const [note, setNote] = useState("");
+    const [date, setDate] = useState(new Date());
+
+    const [sourceAccount, setSourceAccount] =
+        useState<FinancialAccount | null>(null);
+
+    const [destinationAccount, setDestinationAccount] =
+        useState<FinancialAccount | null>(null);
+
+    const [selectedCategory, setSelectedCategory] =
+        useState<LeafCategory | null>(null);
+
+    const [calendarVisible, setCalendarVisible] = useState(false);
+
+    const createMutation = useCreateTransaction();
+
+    const updateMutation = useMutation<
+        Transaction,
+        Error,
+        UpdateTransactionRequest
+    >({
+        mutationFn: payload =>
+            transactionService.update(transactionId!, payload),
+        onSuccess: finishSave,
+    });
+
+    const {data: transaction, isLoading} =
+        useQuery<Transaction>({
+            queryKey: ["transaction", transactionId],
+            queryFn: () =>
+                transactionService.getById(transactionId!),
+            enabled: isEdit && Boolean(transactionId),
+        });
+
+    useEffect(() => {
+        navigation.setOptions({
+            title: isEdit ? "Edit Transaction" : "New Transaction",
+        });
+    }, [navigation, isEdit]);
 
     useEffect(() => {
         if (!transaction) return;
+
         setTransactionType(transaction.type);
         setAmount(String(transaction.amount));
         setNote(transaction.note ?? "");
         setDate(new Date(transaction.date));
-        if (transaction.category) {
-            setSelectedCategory(transaction.category);
+        setSelectedCategory(transaction.category ?? null);
+        setSourceAccount(transaction.sourceAccount ?? null);
+        setDestinationAccount(
+            transaction.destinationAccount ?? null,
+        );
+    }, [transaction]);
+
+    const isSaving =
+        createMutation.isPending || updateMutation.isPending;
+
+    const isIncome = transactionType === "INCOME";
+    const isTransfer = transactionType === "TRANSFER";
+
+    const error =
+        createMutation.error?.message ??
+        updateMutation.error?.message;
+
+    const displayDate = formatDate(date);
+
+    function finishSave() {
+        queryClient.invalidateQueries({
+            queryKey: ["transactions"],
+        });
+
+        navigation.goBack();
+    }
+
+    const handleAmountChange = (text: string) => {
+        let value = text.replace(/[^\d.]/g, "");
+        const parts = value.split(".");
+
+        if (parts.length > 2) {
+            value = `${parts[0]}.${parts.slice(1).join("")}`;
         }
-        if (transaction.sourceAccount) {
-            setSourceAccount(transaction.sourceAccount);
+
+        if (value.includes(".")) {
+            const [whole, decimal] = value.split(".");
+            value = `${whole}.${decimal.slice(0, 2)}`;
         }
-        if (transaction.destinationAccount) {
-            setDestinationAccount(transaction.destinationAccount);
-        }
-    }, [
-        transaction,
-        setTransactionType,
-        setAmount,
-        setNote,
-        setDate,
-        setSelectedCategory,
-        setSourceAccount,
-        setDestinationAccount,
-    ]);
+
+        setAmount(value);
+    };
 
     const saveTransaction = (
-        amt: number,
-        updateMerchantMapping = false
+        transactionAmount: number,
+        updateMerchantMapping = false,
     ) => {
         const payload: UpdateTransactionRequest = {
             type: transactionType,
-            amount: amt,
+            amount: transactionAmount,
             date: date.toISOString(),
-            note: note || undefined,
-            categoryId:
-                transactionType === TRANSACTION_TYPES_LABELS[2].value
-                    ? undefined
-                    : selectedCategory?.id,
-            sourceAccountId:
-                transactionType === TRANSACTION_TYPES_LABELS[1].value
-                    ? undefined
-                    : sourceAccount?.id,
-            destinationAccountId:
-                transactionType === TRANSACTION_TYPES_LABELS[1].value
-                    ? sourceAccount?.id
-                    : transactionType === TRANSACTION_TYPES_LABELS[2].value
-                        ? destinationAccount?.id
-                        : undefined,
+            note: note.trim() || undefined,
+            categoryId: isTransfer
+                ? undefined
+                : selectedCategory?.id,
+            sourceAccountId: isIncome
+                ? undefined
+                : sourceAccount?.id,
+            destinationAccountId: isIncome
+                ? sourceAccount?.id
+                : isTransfer
+                    ? destinationAccount?.id
+                    : undefined,
             updateMerchantMapping,
         };
 
         if (isEdit) {
             updateMutation.mutate(payload);
-        } else {
-            mutation.mutate(payload, {
-                onSuccess: async () => {
-                    reset();
-                    await queryClient.invalidateQueries({
-                        queryKey: ["transactions"],
-                    });
-                    navigation.goBack();
-                },
-                onError: error => {
-                    Alert.alert(
-                        "Could not save transaction",
-                        error instanceof Error
-                            ? error.message
-                            : "Please try again.",
-                    );
-                },
-            });
+            return;
         }
+
+        createMutation.mutate(payload, {
+            onSuccess: finishSave,
+            onError: error =>
+                Alert.alert(
+                    "Could not save transaction",
+                    error.message,
+                ),
+        });
     };
 
     const handleSubmit = () => {
-        const amt = Number(amount);
+        const transactionAmount = Number(amount);
 
-        if (!amt || amt <= 0) {
+        if (transactionAmount <= 0) {
             Alert.alert("Enter valid amount");
             return;
         }
 
-        if (transactionType === TRANSACTION_TYPES_LABELS[2].value) {
+        if (isTransfer) {
             if (!sourceAccount || !destinationAccount) {
                 Alert.alert(
-                    "Select source and destination accounts"
+                    "Select source and destination accounts",
                 );
                 return;
             }
 
             if (sourceAccount.id === destinationAccount.id) {
                 Alert.alert(
-                    "Cannot transfer to same account"
+                    "Cannot transfer to same account",
                 );
                 return;
             }
@@ -203,23 +280,14 @@ const AddTransactionScreen = () => {
             }
         }
 
-        if (!isEdit) {
-            saveTransaction(amt);
-            return;
-        }
-
-        const categoryChanged =
-            transaction?.category?.id !==
-            selectedCategory?.id;
-
         const shouldAskToLearn =
-            categoryChanged &&
-            !!transaction?.merchant &&
-            transaction.type !==
-            TRANSACTION_TYPES_LABELS[2].value;
+            isEdit &&
+            transaction?.category?.id !== selectedCategory?.id &&
+            Boolean(transaction?.merchant) &&
+            !isTransfer;
 
         if (!shouldAskToLearn) {
-            saveTransaction(amt);
+            saveTransaction(transactionAmount);
             return;
         }
 
@@ -231,314 +299,518 @@ const AddTransactionScreen = () => {
                     text: "Not now",
                     style: "cancel",
                     onPress: () =>
-                        saveTransaction(amt, false),
+                        saveTransaction(transactionAmount),
                 },
                 {
                     text: "Remember",
                     onPress: () =>
-                        saveTransaction(amt, true),
+                        saveTransaction(
+                            transactionAmount,
+                            true,
+                        ),
                 },
-            ]
+            ],
         );
     };
 
+    const accountBalance = (account?: FinancialAccount | null) =>
+        account?.balance != null
+            ? `Balance: ₹${Number(account.balance).toLocaleString("en-IN")}`
+            : "Select account";
+
     if (isEdit && isLoading) {
         return (
-            <Screen>
-                <View style={styles.loadingContainer}>
-                    <Text style={styles.rowLabel}>Loading transaction...</Text>
+            <AppScreen
+                safeArea={false}
+                padded={false}
+            >
+                <View style={styles.center}>
+                    <ActivityIndicator
+                        size="small"
+                        color={colors.textMuted}
+                    />
+                    <Spacer size="sm"/>
+                    <Body color="textSecondary">
+                        Loading transaction...
+                    </Body>
                 </View>
-            </Screen>
+            </AppScreen>
         );
     }
 
     return (
-        <Screen>
-            <KeyboardAwareScrollView
-                enableOnAndroid
-                keyboardShouldPersistTaps="handled"
-                contentContainerStyle={styles.container}
-            >
-                <View style={styles.amountSection}>
-                    <AmountInput
-                        value={amount}
-                        onChangeText={setAmount}
-                    />
-                </View>
+        <AppScreen
+            safeArea={false}
+            padded={false}
+            keyboard={false}
+        >
+            <View style={styles.container}>
+                <KeyboardAwareScrollView
+                    enableOnAndroid
+                    keyboardShouldPersistTaps="handled"
+                    contentContainerStyle={styles.content}
+                    showsVerticalScrollIndicator={false}
+                >
+                    {/* Amount */}
 
-                <View style={styles.card}>
-                    <View style={styles.typeSection}>
-                        <TransactionTypeSection
-                            value={transactionType}
-                            onChange={setTransactionType}
-                        />
-                    </View>
+                    <LinearGradient
+                        colors={[
+                            colors.heroStart,
+                            colors.heroEnd,
+                        ]}
+                        start={{x: 0, y: 0}}
+                        end={{x: 1, y: 1}}
+                        style={styles.hero}
+                    >
+                        <Caption
+                            color="textLight"
+                            weight="medium"
+                        >
+                            {isEdit
+                                ? "TRANSACTION AMOUNT"
+                                : "ENTER AMOUNT"}
+                        </Caption>
 
-                    {transactionType !== TRANSACTION_TYPES_LABELS[2].value && (
-                        <Row
-                            label="Category"
-                            value={
-                                selectedCategory?.name ??
-                                "Select"
-                            }
-                            onPress={() =>
-                                navigation.navigate(
-                                    "SelectCategory",
-                                    {
-                                        type: transactionType,
+                        <View style={styles.amountRow}>
+                            <Text style={styles.currency}>
+                                ₹
+                            </Text>
+
+                            <TextInput
+                                value={formatIndianNumber(amount)}
+                                onChangeText={handleAmountChange}
+                                keyboardType="numeric"
+                                placeholder="0"
+                                placeholderTextColor="rgba(255,255,255,.35)"
+                                selectionColor={colors.white}
+                                style={styles.amount}
+                                autoFocus={!isEdit}
+                            />
+                        </View>
+                    </LinearGradient>
+
+                    <Spacer size="md"/>
+
+                    {/* Transaction type */}
+
+                    <SectionCard title="Transaction Type">
+                        <View style={styles.typeRow}>
+                            {TRANSACTION_TYPES_LABELS.map(
+                                ({value, label}) => {
+                                    const active =
+                                        transactionType === value;
+
+                                    return (
+                                        <Pressable
+                                            key={value}
+                                            onPress={() =>
+                                                setTransactionType(
+                                                    value,
+                                                )
+                                            }
+                                            style={[
+                                                styles.typeTile,
+                                                active &&
+                                                styles.typeTileActive,
+                                            ]}
+                                        >
+                                            <AppIcon
+                                                type={
+                                                    value.toLowerCase() as FinanceIconType
+                                                }
+                                                size={
+                                                    active
+                                                        ? 28
+                                                        : 24
+                                                }
+                                            />
+
+                                            <Spacer size="xs"/>
+
+                                            <Caption
+                                                color={
+                                                    active
+                                                        ? "primary"
+                                                        : "textSecondary"
+                                                }
+                                                weight={
+                                                    active
+                                                        ? "medium"
+                                                        : "regular"
+                                                }
+                                            >
+                                                {label}
+                                            </Caption>
+                                        </Pressable>
+                                    );
+                                },
+                            )}
+                        </View>
+                    </SectionCard>
+
+                    <Spacer size="md"/>
+
+                    {/* Details */}
+
+                    <SectionCard title="Details">
+                        {!isTransfer && (
+                            <SelectionRow
+                                icon={
+                                    isIncome
+                                        ? "income"
+                                        : "expense"
+                                }
+                                title="Category"
+                                subtitle={
+                                    selectedCategory
+                                        ? "Tap to change"
+                                        : "Select a category"
+                                }
+                                value={
+                                    selectedCategory?.name ??
+                                    "Select"
+                                }
+                                onPress={() =>
+                                    navigation.navigate(
+                                        "SelectCategory",
+                                        {
+                                            type: transactionType,
+                                            onSelect:
+                                            setSelectedCategory,
+                                        },
+                                    )
+                                }
+                            />
+                        )}
+
+                        {isTransfer ? (
+                            <>
+                                <SelectionRow
+                                    icon="bank"
+                                    title="From Account"
+                                    subtitle={accountBalance(
+                                        sourceAccount,
+                                    )}
+                                    value={
+                                        sourceAccount?.name ??
+                                        "Select"
                                     }
-                                )
-                            }
-                        />
-                    )}
+                                    onPress={() =>
+                                        navigation.navigate(
+                                            "SelectAccount",
+                                            {
+                                                mode: "source",
+                                                onSelect:
+                                                setSourceAccount,
+                                            },
+                                        )
+                                    }
+                                />
 
-                    {transactionType === TRANSACTION_TYPES_LABELS[2].value ? (
-                        <>
-                            <Row
-                                label="From Account"
+                                <SelectionRow
+                                    icon="transfer"
+                                    title="To Account"
+                                    subtitle={accountBalance(
+                                        destinationAccount,
+                                    )}
+                                    value={
+                                        destinationAccount?.name ??
+                                        "Select"
+                                    }
+                                    onPress={() =>
+                                        navigation.navigate(
+                                            "SelectAccount",
+                                            {
+                                                mode: "destination",
+                                                onSelect:
+                                                setDestinationAccount,
+                                            },
+                                        )
+                                    }
+                                />
+                            </>
+                        ) : (
+                            <SelectionRow
+                                icon="bank"
+                                title={
+                                    isIncome
+                                        ? "Destination Account"
+                                        : "Account"
+                                }
+                                subtitle={accountBalance(
+                                    sourceAccount,
+                                )}
                                 value={
                                     sourceAccount?.name ??
                                     "Select"
                                 }
-                                subValue={formatBalance(sourceAccount?.balance)}
                                 onPress={() =>
                                     navigation.navigate(
                                         "SelectAccount",
                                         {
                                             mode: "source",
-                                        }
+                                            onSelect:
+                                            setSourceAccount,
+                                        },
                                     )
                                 }
                             />
+                        )}
 
-                            <Row
-                                label="To Account"
-                                value={destinationAccount?.name ?? "Select"}
-                                subValue={formatBalance(destinationAccount?.balance)}
-                                onPress={() =>
-                                    navigation.navigate(
-                                        "SelectAccount", {
-                                            mode: "destination"
-                                        }
-                                    )
-                                }
-                            />
-                        </>
-                    ) : (
-                        <Row
-                            label={
-                                transactionType === TRANSACTION_TYPES_LABELS[1].value
-                                    ? "Destination Account"
-                                    : "Source Account"
-                            }
-                            value={sourceAccount?.name ?? "Select"}
-                            subValue={formatBalance(sourceAccount?.balance)}
+                        <ListRow
                             onPress={() =>
-                                navigation.navigate(
-                                    "SelectAccount",
-                                    {
-                                        mode: "source",
-                                    }
-                                )
+                                setCalendarVisible(true)
+                            }
+                            left={<AppIcon type="time"/>}
+                            title={<Body>Date</Body>}
+                            subtitle={
+                                <Caption color="textSecondary">
+                                    Transaction timestamp
+                                </Caption>
+                            }
+                            trailing={
+                                <View style={styles.rowAction}>
+                                    <Body
+                                        numberOfLines={1}
+                                        weight="medium"
+                                    >
+                                        {displayDate}
+                                    </Body>
+
+                                    <Ionicons
+                                        name="chevron-forward"
+                                        size={16}
+                                        color={colors.textMuted}
+                                    />
+                                </View>
                             }
                         />
+                    </SectionCard>
+
+                    <Spacer size="md"/>
+
+                    {/* Note */}
+
+                    <SectionCard title="Note">
+                        <View style={styles.note}>
+                            <Ionicons
+                                name="document-text-outline"
+                                size={20}
+                                color={colors.textMuted}
+                            />
+
+                            <TextInput
+                                placeholder="Add a note or remark..."
+                                placeholderTextColor={
+                                    colors.textMuted
+                                }
+                                value={note}
+                                onChangeText={setNote}
+                                style={styles.noteInput}
+                            />
+                        </View>
+                    </SectionCard>
+
+                    {error && (
+                        <View style={styles.error}>
+                            <Ionicons
+                                name="alert-circle-outline"
+                                size={16}
+                                color={colors.danger}
+                            />
+
+                            <Body
+                                color="danger"
+                                style={styles.errorText}
+                            >
+                                {error}
+                            </Body>
+                        </View>
                     )}
+                </KeyboardAwareScrollView>
 
-                    <Row
-                        label="Date"
-                        value={displayDate}
-                        onPress={() =>
-                            setCalendarVisible(true)
-                        }
-                    />
-                </View>
-
-                <Input
-                    placeholder="Add note..."
-                    value={note}
-                    onChangeText={setNote}
-                />
-
-                {(mutation.error || updateMutation.error) && (
-                    <Text style={styles.error}>
-                        {mutation.error?.message ?? updateMutation.error?.message}
-                    </Text>
-                )}
-            </KeyboardAwareScrollView>
-
-            <View style={styles.footer}>
-                <Button
-                    title={
-                        mutation.isPending || updateMutation.isPending
-                            ? "Saving..."
-                            : isEdit
+                <View
+                    style={[
+                        styles.footer,
+                        {
+                            paddingBottom: Math.max(
+                                insets.bottom,
+                                spacing.md,
+                            ),
+                        },
+                    ]}
+                >
+                    <Button
+                        title={
+                            isEdit
                                 ? "Save Changes"
                                 : "Save Transaction"
-                    }
-                    onPress={handleSubmit}
-                    disabled={
-                        mutation.isPending || updateMutation.isPending
-                    }
-                    style={{
-                        height: 50,
-                        borderRadius: 14,
-                        backgroundColor: theme.primary,
-                    }}
-                />
+                        }
+                        onPress={handleSubmit}
+                        loading={isSaving}
+                        disabled={isSaving}
+                        size="lg"
+                        fullWidth
+                    />
+                </View>
             </View>
 
-            <Modal transparent animationType="fade" visible={calendarVisible}>
-                <Pressable
-                    style={styles.overlay}
-                    onPress={() => setCalendarVisible(false)}
+            <BottomSheet
+                visible={calendarVisible}
+                title="Transaction Date"
+                onClose={() =>
+                    setCalendarVisible(false)
+                }
+            >
+                <Calendar
+                    current={date
+                        .toISOString()
+                        .split("T")[0]}
+                    onDayPress={day => {
+                        setDate(
+                            new Date(day.dateString),
+                        );
+                        setCalendarVisible(false);
+                    }}
+                    theme={{
+                        backgroundColor: colors.surface,
+                        calendarBackground: colors.surface,
+                        textSectionTitleColor:
+                        colors.textSecondary,
+                        selectedDayBackgroundColor:
+                        colors.primary,
+                        selectedDayTextColor:
+                        colors.white,
+                        todayTextColor: colors.primary,
+                        dayTextColor: colors.text,
+                        textDisabledColor:
+                        colors.textMuted,
+                        arrowColor: colors.primary,
+                        monthTextColor: colors.text,
+                        indicatorColor: colors.primary,
+                    }}
                 />
-
-                <View style={styles.calendarWrapper}>
-                    <View style={styles.sheet}>
-                        <Calendar
-                            current={date.toISOString().split("T")[0]}
-                            onDayPress={(day) => {
-                                setDate(new Date(day.dateString));
-                                setCalendarVisible(false);
-                            }}
-                        />
-                    </View>
-                </View>
-            </Modal>
-        </Screen>
+            </BottomSheet>
+        </AppScreen>
     );
 };
 
 export default AddTransactionScreen;
 
-type RowProps = {
-    label: string;
-    value: string;
-    subValue?: string;
-    onPress: () => void;
-};
-
-const Row = ({
-                 label,
-                 value,
-                 subValue,
-                 onPress,
-             }: RowProps) => {
-    return (
-        <Pressable
-            style={styles.row}
-            onPress={onPress}
-        >
-            <View>
-                <Text style={styles.rowLabel}>{label}</Text>
-                {subValue && (
-                    <Text style={styles.rowSub}>
-                        {subValue}
-                    </Text>
-                )}
-            </View>
-
-            <View style={styles.rowRight}>
-                <Text style={styles.rowValue}>{value}</Text>
-                <Text style={styles.chevron}>›</Text>
-            </View>
-        </Pressable>
-    );
-};
-
 const styles = StyleSheet.create({
     container: {
-        paddingHorizontal: 32,
-        paddingBottom: 110,
-        gap: 12,
-    },
-    amountSection: {
-        alignItems: "center",
-        borderRadius: 28,
-        backgroundColor: colors.surfaceElevated,
-        borderWidth: 1,
-        borderColor: colors.border,
-        paddingVertical: 8,
-    },
-    card: {
-        overflow: "hidden",
-        backgroundColor: colors.surfaceElevated,
-        borderRadius: 28,
-        borderWidth: 1,
-        borderColor: colors.border,
-    },
-    typeSection: {
-        padding: 12,
-    },
-    loadingContainer: {
         flex: 1,
-        justifyContent: "center",
-        alignItems: "center",
     },
-    row: {
-        flexDirection: "row",
-        justifyContent: "space-between",
+
+    content: {
+        padding: spacing.lg,
+        paddingBottom: spacing.xl,
+    },
+
+    center: {
+        flex: 1,
         alignItems: "center",
-        paddingHorizontal: 20,
-        paddingVertical: 18,
+        justifyContent: "center",
+    },
+
+    hero: {
+        borderRadius: radius.md,
+        padding: spacing.lg,
+        alignItems: "center",
+        overflow: "hidden",
+        ...shadows.hero,
+    },
+
+    amountRow: {
+        flexDirection: "row",
+        alignItems: "center",
+        marginTop: spacing.sm,
+    },
+
+    currency: {
+        fontSize: 32,
+        fontWeight: "600",
+        color: "rgba(255,255,255,.6)",
+        marginRight: spacing.xs,
+    },
+
+    amount: {
+        minWidth: 60,
+        padding: 0,
+        color: colors.white,
+        fontSize: 44,
+        fontWeight: "700",
+        textAlign: "center",
+    },
+
+    typeRow: {
+        flexDirection: "row",
+        justifyContent: "center",
+        marginTop: spacing.sm,
+        gap: spacing.sm,
+        marginHorizontal: spacing.sm,
+    },
+
+    typeTile: {
+        width: "25%",
+        alignItems: "center",
+        justifyContent: "center",
+        padding: spacing.xs,
+        backgroundColor: colors.background,
+        borderRadius: radius.md,
+    },
+
+    typeTileActive: {
+        borderWidth: 1,
+        borderColor: colors.primary,
+    },
+
+    divider: {
         borderBottomWidth: StyleSheet.hairlineWidth,
         borderBottomColor: colors.border,
     },
-    rowLabel: {
-        fontSize: 15,
-        fontWeight: "500",
-        color: colors.white,
-    },
-    rowValue: {
-        fontSize: 15,
-        fontWeight: "600",
-        color: colors.white,
-    },
-    rowSub: {
-        marginTop: 2,
-        fontSize: 12,
-        color: colors.textMuted,
-    },
-    rowRight: {
+
+    rowAction: {
         flexDirection: "row",
         alignItems: "center",
-        gap: 6,
+        gap: spacing.xs,
+        maxWidth: "100%",
     },
-    chevron: {
-        fontSize: 16,
-        color: colors.white,
-    },
-    footer: {
-        position: "absolute",
-        bottom: 0,
-        left: 0,
-        right: 0,
-        paddingHorizontal: 32,
-        paddingTop: 12,
-        paddingBottom: 24,
+
+    note: {
+        flexDirection: "row",
+        alignItems: "center",
+        paddingHorizontal: spacing.md,
         backgroundColor: colors.background,
-        borderTopWidth: StyleSheet.hairlineWidth,
-        borderTopColor: colors.border,
+        borderRadius: radius.sm,
+        borderWidth: 1,
+        borderColor: colors.border,
     },
+
+    noteInput: {
+        flex: 1,
+        color: colors.text,
+        fontSize: 14,
+        paddingVertical: spacing.md,
+        marginLeft: spacing.sm,
+    },
+
     error: {
-        color: colors.danger,
+        flexDirection: "row",
+        alignItems: "center",
+        gap: spacing.xs,
+        marginTop: spacing.sm,
+    },
+
+    errorText: {
         fontSize: 13,
     },
-    overlay: {
-        flex: 1,
-        backgroundColor: "rgba(0, 0, 0, 0.72)",
-    },
-    calendarWrapper: {
-        position: "absolute",
-        bottom: 0,
-        width: "100%",
-    },
-    sheet: {
-        backgroundColor: colors.surfaceElevated,
-        borderTopLeftRadius: 28,
-        borderTopRightRadius: 28,
-        paddingHorizontal: 12,
-        paddingTop: 12,
-        paddingBottom: 24,
+
+    footer: {
+        paddingHorizontal: spacing.lg,
+        paddingTop: spacing.md,
+        borderTopWidth: StyleSheet.hairlineWidth,
+        borderTopColor: colors.border,
+        backgroundColor: colors.background,
     },
 });

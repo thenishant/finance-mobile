@@ -60,6 +60,8 @@ export const useAuth = () => {
                     supabaseToken,
                 );
 
+            console.log(token);
+            console.log(supabaseToken);
             await login(token);
         },
         [login],

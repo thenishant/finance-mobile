@@ -11,17 +11,18 @@ import {CreateCategoryScreen} from "../screens/categories/CreateCategoryScreen";
 import {InvestmentScreen} from "../screens/investment/InvestmentScreen";
 import {AccountSettingsScreen} from "../screens/settings/AccountSettingsScreen";
 
-import {TransactionType} from "../types/transaction";
+import {Transaction, TransactionType} from "../types/transaction";
 import TransactionDetailScreen from "../screens/transactions/TransactionDetailScreen";
 import {AccountDetailScreen} from "../screens/accounts/AccountDetailScreen";
-import {Button} from "../components/Button";
+import {LeafCategory} from "../types/category";
+import {FinancialAccount} from "../types/api.types";
 
 export type AppStackParamList = {
     Tabs: undefined;
     AddTransaction: { mode?: "create" | "edit"; transactionId?: string; } | undefined;
     TransactionDetail: undefined
-    SelectCategory: { type: TransactionType };
-    SelectAccount: { mode: "source" | "destination" };
+    SelectCategory: { type: Transaction["type"]; onSelect: (category: LeafCategory) => void; };
+    SelectAccount: { mode: "source" | "destination"; onSelect: (account: FinancialAccount) => void; };
     AccountDetail: { accountId: string },
     ManageCategories: undefined;
     CreateAccount: undefined;
@@ -61,18 +62,7 @@ export const AppStack = () => {
             <Stack.Screen
                 name="AddTransaction"
                 component={AddTransactionScreen}
-                options={({navigation}) => ({
-                    title: "Add Transaction",
-                    headerLeft: () => (
-                        <Button
-                            title="✕"
-                            variant="ghost"
-                            onPress={() =>
-                                navigation.goBack()
-                            }
-                        />
-                    ),
-                })}
+                
             />
 
             <Stack.Screen

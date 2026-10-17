@@ -89,7 +89,6 @@ const styles = StyleSheet.create({
         alignItems: "center",
         justifyContent: "space-between",
         marginBottom: spacing.sm,
-        paddingHorizontal: spacing.sm,
     },
 
     divider: {

@@ -1,11 +1,9 @@
 import React from "react";
 import {Pressable, StyleSheet, View,} from "react-native";
 
-import {Ionicons} from "@expo/vector-icons";
-
 import {Body, Caption,} from "../../typography";
 
-import {colors, radius, spacing,} from "../../../design";
+import {colors, spacing,} from "../../../design";
 
 interface Props {
     title: string;
@@ -23,35 +21,21 @@ export const SortOption = ({
     return (
         <Pressable
             onPress={onPress}
-            style={[
-                styles.option,
-                selected && styles.selected,
-            ]}
+            style={styles.option}
         >
             <View
                 style={[
-                    styles.iconContainer,
-                    selected &&
-                    styles.iconContainerSelected,
+                    styles.radio,
+                    selected && styles.radioSelected,
                 ]}
             >
-                <Ionicons
-                    name={
-                        selected
-                            ? "checkmark"
-                            : "swap-vertical-outline"
-                    }
-                    size={18}
-                    color={
-                        selected
-                            ? colors.text
-                            : colors.textSecondary
-                    }
-                />
+                {selected && (
+                    <View style={styles.radioDot}/>
+                )}
             </View>
 
             <View style={styles.content}>
-                <Body>
+                <Body color={selected ? "text" : "textSecondary"}>
                     {title}
                 </Body>
 
@@ -61,6 +45,7 @@ export const SortOption = ({
                     </Caption>
                 )}
             </View>
+
         </Pressable>
     );
 };
@@ -69,29 +54,32 @@ const styles = StyleSheet.create({
     option: {
         flexDirection: "row",
         alignItems: "center",
-        padding: spacing.md,
-        borderRadius: radius.lg,
-        backgroundColor: colors.surface,
-        borderWidth: StyleSheet.hairlineWidth,
-        borderColor: colors.border,
+        minHeight: 64,
+        paddingVertical: spacing.sm,
+        borderBottomWidth: StyleSheet.hairlineWidth,
+        borderBottomColor: colors.border,
     },
 
-    selected: {
+    radio: {
+        width: 26,
+        height: 26,
+        borderRadius: 13,
+        borderWidth: 2,
         borderColor: colors.textSecondary,
-    },
-
-    iconContainer: {
-        width: 34,
-        height: 34,
-        borderRadius: 17,
         alignItems: "center",
         justifyContent: "center",
-        backgroundColor: colors.background,
-        marginRight: spacing.sm,
+        marginRight: spacing.md,
     },
 
-    iconContainerSelected: {
-        backgroundColor: colors.background,
+    radioSelected: {
+        borderColor: colors.primary,
+    },
+
+    radioDot: {
+        width: 12,
+        height: 12,
+        borderRadius: 6,
+        backgroundColor: colors.primary,
     },
 
     content: {

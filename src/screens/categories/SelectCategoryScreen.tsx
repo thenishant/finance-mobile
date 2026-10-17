@@ -3,7 +3,6 @@ import {FlatList, Modal, Pressable, StyleSheet, Text, View,} from "react-native"
 import {Ionicons} from "@expo/vector-icons";
 
 import {Screen} from "../../components/common/ui/Screen";
-import {useTransactionDraft} from "../../stores/useTransactionDraft";
 import {useNavigation, useRoute} from "@react-navigation/native";
 import {useCategories} from "../../hooks/useCategories";
 import {useRecentCategories} from "../../stores/useRecentCategories";
@@ -14,12 +13,10 @@ export const SelectCategoryScreen = () => {
 
     const navigation = useNavigation<any>();
     const route = useRoute<any>();
-    const draft = useTransactionDraft();
-
     const {add, hydrate} = useRecentCategories();
     const {data: tree = []} = useCategories();
 
-    const {type} = route.params;
+    const {onSelect, type} = route.params;
 
     const [selectedParent, setSelectedParent] = useState<any>(null);
 
@@ -39,7 +36,7 @@ export const SelectCategoryScreen = () => {
             parentId: parent.id,
         };
 
-        draft.setSelectedCategory(selected);
+        onSelect(selected);
         add(selected);
 
         setSelectedParent(null);

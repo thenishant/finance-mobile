@@ -7,7 +7,7 @@ import {TransactionFilters, TransactionSortBy,} from "../../services/transaction
 import {useGroupedTransactions} from "../../hooks/useGroupedTransactions";
 import {useTransactions} from "../../hooks/useTransctions";
 
-import {Transaction, TRANSACTION_TYPES_LABELS, TransactionType,} from "../../types/transaction";
+import {Transaction, TRANSACTION_TYPES_LABELS,} from "../../types/transaction";
 
 import {TransactionList} from "./components/TransactionsList";
 
@@ -20,22 +20,10 @@ import {TransactionSortSection} from "./components/TransactionSortSection";
 
 import {SortOption} from "../../components/common/ui";
 
-import {financeIcons} from "../../design/icons";
-
 import {useMonthStore} from "../../stores/useMonthStore";
 import MonthSelector from "../../components/common/ui/MonthSelector";
 
 type Sheet = "filter" | "sort" | null;
-
-const transactionTypeIcons: Record<
-    TransactionType,
-    keyof typeof financeIcons
-> = {
-    EXPENSE: "expense",
-    INCOME: "income",
-    TRANSFER: "transfer",
-    INVESTMENT: "investment",
-};
 
 const TransactionListScreen = () => {
     const navigation = useNavigation<any>();
@@ -51,6 +39,9 @@ const TransactionListScreen = () => {
         useState<Sheet>(null);
 
     const [sortBy, setSortBy] =
+        useState<TransactionSortBy>("date");
+
+    const [pendingSortBy, setPendingSortBy] =
         useState<TransactionSortBy>("date");
 
     const [filters, setFilters] =
@@ -81,23 +72,6 @@ const TransactionListScreen = () => {
 
     const hasFilter = Boolean(filters.type);
 
-    const filterLabel = filters.type
-        ? TRANSACTION_TYPES_LABELS.find(
-        option =>
-            option.value === filters.type,
-    )?.label ?? "All"
-        : "All";
-
-    const sortLabels: Record<TransactionSortBy, string> = {
-        date: "Transaction date",
-        createdAt: "Date added",
-        amount: "Amount",
-        merchant: "Merchant",
-        category: "Category",
-    };
-
-    const sortLabel = sortLabels[sortBy];
-
     const handleRefresh = async () => {
         setRefreshing(true);
 
@@ -125,6 +99,7 @@ const TransactionListScreen = () => {
     };
 
     const openSort = () => {
+        setPendingSortBy(sortBy);
         setSheet("sort");
     };
 
@@ -140,7 +115,11 @@ const TransactionListScreen = () => {
     const selectSort = (
         value: TransactionSortBy,
     ) => {
-        setSortBy(value);
+        setPendingSortBy(value);
+    };
+
+    const applySort = () => {
+        setSortBy(pendingSortBy);
         setSheet(null);
     };
 
@@ -169,12 +148,6 @@ const TransactionListScreen = () => {
                         pendingFilters.type ===
                         option.value,
 
-                    icon: financeIcons[
-                        transactionTypeIcons[
-                            option.value
-                            ]
-                        ],
-
                     onPress: () =>
                         setPendingFilters(
                             current => ({
@@ -193,16 +166,12 @@ const TransactionListScreen = () => {
 
     const controls = [
         {
-            label: "FILTER",
-            value: filterLabel,
-            icon: "options-outline" as const,
+            label: "Filter",
             onPress: openFilter,
             active: hasFilter,
         },
         {
-            label: "SORT BY",
-            value: sortLabel,
-            icon: "swap-vertical-outline" as const,
+            label: "Sort",
             onPress: openSort,
         },
     ];
@@ -228,19 +197,13 @@ const TransactionListScreen = () => {
                 controls={controls}
             />
 
-            <BottomSheet
+            <TransactionFilterSection
                 visible={sheet === "filter"}
-                title="Filters"
-                onClose={() =>
-                    setSheet(null)
-                }
-            >
-                <TransactionFilterSection
-                    filter={transactionTypeFilter}
-                    onReset={resetFilters}
-                    onApply={applyFilters}
-                />
-            </BottomSheet>
+                filter={transactionTypeFilter}
+                onClose={() => setSheet(null)}
+                onReset={resetFilters}
+                onApply={applyFilters}
+            />
 
             <BottomSheet
                 visible={sheet === "sort"}
@@ -249,25 +212,22 @@ const TransactionListScreen = () => {
                     setSheet(null)
                 }
             >
-                <TransactionSortSection>
+                <TransactionSortSection onApply={applySort}>
                     <SortOption
                         title="Transaction date"
-                        subtitle="When the transaction happened"
-                        selected={sortBy === "date"}
+                        selected={pendingSortBy === "date"}
                         onPress={() => selectSort("date")}
                     />
 
                     <SortOption
                         title="Date added"
-                        subtitle="When the transaction was recorded"
-                        selected={sortBy === "createdAt"}
+                        selected={pendingSortBy === "createdAt"}
                         onPress={() => selectSort("createdAt")}
                     />
 
                     <SortOption
                         title="Amount"
-                        subtitle="Sort by transaction amount"
-                        selected={sortBy === "amount"}
+                        selected={pendingSortBy === "amount"}
                         onPress={() => selectSort("amount")}
                     />
                 </TransactionSortSection>

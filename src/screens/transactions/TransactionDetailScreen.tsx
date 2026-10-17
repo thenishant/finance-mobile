@@ -3,7 +3,7 @@ import {ActivityIndicator, Alert, StyleSheet, View,} from "react-native";
 import {RouteProp, useNavigation, useRoute,} from "@react-navigation/native";
 import {useMutation, useQuery, useQueryClient,} from "@tanstack/react-query";
 import {AppScreen} from "../../ui";
-import {Button} from "../../components/common/ui";
+import {Button} from "../../components/Button";
 import {AppText, Stack} from "../../components/common";
 import {transactionService} from "../../services/transaction.service";
 import {Transaction} from "../../types/transaction";

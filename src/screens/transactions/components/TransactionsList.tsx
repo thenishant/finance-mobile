@@ -1,15 +1,19 @@
 import React from "react";
-import {ActivityIndicator, FlatList, RefreshControl, StyleSheet, View,} from "react-native";
+import {ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, View,} from "react-native";
 
 import {TransactionGroup} from "./TransactionGroup";
 
 import {GroupedTransaction, Transaction,} from "../../../types/transaction";
 
-import {Body} from "../../../components/typography";
-
-import {ControlGroup} from "../../../components/common/ui";
+import {Body, Label} from "../../../components/typography";
 
 import {colors, spacing,} from "../../../design";
+
+interface ListControl {
+    label: string;
+    onPress: () => void;
+    active?: boolean;
+}
 
 interface Props {
     data: GroupedTransaction[];
@@ -21,7 +25,7 @@ interface Props {
     onDelete: (id: string) => void;
     onPress: (transaction: Transaction) => void;
 
-    controls: React.ComponentProps<typeof ControlGroup>["controls"];
+    controls: ListControl[];
 }
 
 export const TransactionList = ({
@@ -37,7 +41,7 @@ export const TransactionList = ({
         return (
             <View style={styles.center}>
                 <ActivityIndicator
-                    size="small"
+                    size="large"
                     color={colors.primary}
                 />
 
@@ -65,7 +69,26 @@ export const TransactionList = ({
                 />
             }
             ListHeaderComponent={
-                <ControlGroup controls={controls}/>
+                <View style={styles.controls}>
+                    {controls.map(control => (
+                        <Pressable
+                            key={control.label}
+                            onPress={control.onPress}
+                            hitSlop={8}
+                            style={styles.control}
+                        >
+                            <Label
+                                color={
+                                    control.active
+                                        ? "primary"
+                                        : "muted"
+                                }
+                            >
+                                {control.label}
+                            </Label>
+                        </Pressable>
+                    ))}
+                </View>
             }
             ListEmptyComponent={
                 <View style={styles.empty}>
@@ -93,6 +116,17 @@ export const TransactionList = ({
 const styles = StyleSheet.create({
     content: {
         paddingBottom: spacing.xl,
+    },
+
+    controls: {
+        flexDirection: "row",
+        justifyContent: "space-between",
+        paddingTop: spacing.xs,
+        paddingBottom: spacing.xs,
+    },
+
+    control: {
+        paddingVertical: spacing.xs,
     },
 
     emptyContent: {

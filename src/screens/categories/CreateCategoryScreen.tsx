@@ -1,6 +1,7 @@
 import React, {useMemo, useState} from "react";
 import {Screen} from "../../components/common/ui/Screen";
-import {Button, Input} from "../../components/common/ui";
+import {Input} from "../../components/common/ui";
+import {Button} from "../../components/Button";
 import {StyleSheet, Text, View} from "react-native";
 import {RouteProp, useNavigation, useRoute,} from "@react-navigation/native";
 import {NativeStackNavigationProp} from "@react-navigation/native-stack";

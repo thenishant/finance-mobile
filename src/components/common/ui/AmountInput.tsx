@@ -76,7 +76,7 @@ const styles = StyleSheet.create({
     container: {
         alignItems: "center",
         margin: 10,
-        backgroundColor: colors.background,
+        backgroundColor: "transparent",
     },
     label: {
         fontSize: 12,

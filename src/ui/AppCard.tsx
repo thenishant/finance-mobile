@@ -48,7 +48,7 @@ export default function AppCard({
 const styles = StyleSheet.create({
     card: {
         backgroundColor: colors.surface,
-        borderRadius: radius.lg,
+        borderRadius: radius.sm,
         paddingVertical: spacing.lg,
         paddingHorizontal: spacing.lg,
         ...shadows.card,

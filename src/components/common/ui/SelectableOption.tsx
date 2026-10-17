@@ -1,43 +1,23 @@
 import React from "react";
-import {
-    Pressable,
-    StyleSheet,
-    View,
-} from "react-native";
+import {Pressable, StyleSheet, View} from "react-native";
 
 import {Ionicons} from "@expo/vector-icons";
 
 import {Body} from "../../typography";
 
-import {
-    colors,
-    radius,
-    shadows,
-    spacing,
-} from "../../../design";
-
-import {FinanceIcon} from "../../../design/icons";
+import {colors, spacing} from "../../../design";
 
 interface SelectableOptionProps {
     label: string;
     selected: boolean;
     onPress: () => void;
-    icon?: FinanceIcon;
 }
 
 export const SelectableOption = ({
                                      label,
                                      selected,
                                      onPress,
-                                     icon,
                                  }: SelectableOptionProps) => {
-    const iconColor =
-        icon?.color ?? colors.textSecondary;
-
-    const iconBackground =
-        icon?.background ??
-        `${colors.textSecondary}15`;
-
     return (
         <Pressable
             onPress={onPress}
@@ -45,115 +25,71 @@ export const SelectableOption = ({
                 styles.option,
                 selected &&
                 styles.optionSelected,
-                selected &&
-                icon && {
-                    borderColor: icon.color,
-                },
             ]}
         >
             <View
                 style={[
-                    styles.iconContainer,
-                    {
-                        backgroundColor:
-                        iconBackground,
-                    },
+                    styles.checkbox,
+                    selected && styles.checkboxSelected,
                 ]}
             >
-                <Ionicons
-                    name={
-                        icon?.icon ??
-                        "layers-outline"
-                    }
-                    size={18}
-                    color={iconColor}
-                />
+                {selected && (
+                    <Ionicons
+                        name="checkmark"
+                        size={16}
+                        color={colors.background}
+                    />
+                )}
             </View>
 
             <Body
                 numberOfLines={1}
                 style={[
                     styles.label,
-                    selected &&
-                    icon && {
-                        color: icon.color,
-                    },
+                    selected && styles.labelSelected,
                 ]}
             >
                 {label}
             </Body>
 
-            {selected && (
-                <View
-                    style={[
-                        styles.checkContainer,
-                        {
-                            backgroundColor:
-                                icon?.background ??
-                                `${colors.text}15`,
-                        },
-                    ]}
-                >
-                    <Ionicons
-                        name="checkmark"
-                        size={13}
-                        color={iconColor}
-                    />
-                </View>
-            )}
         </Pressable>
     );
 };
 
 const styles = StyleSheet.create({
     option: {
-        minHeight: 48,
-
         flexDirection: "row",
         alignItems: "center",
-
-        paddingHorizontal: spacing.sm,
-        paddingVertical: spacing.xs,
-
-        borderRadius: radius.lg,
-
-        backgroundColor: colors.surface,
-
-        borderWidth: 1,
-        borderColor: colors.border,
-
-        ...shadows.card,
+        minHeight: 52,
+        paddingVertical: spacing.sm,
+        borderBottomWidth: StyleSheet.hairlineWidth,
+        borderBottomColor: colors.border,
     },
 
-    optionSelected: {
-        backgroundColor: colors.surface,
-    },
+    optionSelected: {},
 
-    iconContainer: {
-        width: spacing.xxl,
-        height: spacing.xxl,
-
-        borderRadius: spacing.sm,
-
-        justifyContent: "center",
+    checkbox: {
+        width: spacing.xl,
+        height: spacing.xl,
+        borderRadius: 4,
+        borderWidth: 2,
+        borderColor: colors.textSecondary,
         alignItems: "center",
+        justifyContent: "center",
+        marginRight: spacing.md,
+    },
 
-        marginRight: spacing.xs,
+    checkboxSelected: {
+        backgroundColor: colors.primary,
+        borderColor: colors.primary,
     },
 
     label: {
+        flex: 1,
         color: colors.textSecondary,
     },
 
-    checkContainer: {
-        width: 20,
-        height: 20,
-
-        borderRadius: 10,
-
-        justifyContent: "center",
-        alignItems: "center",
-
-        marginLeft: spacing.xs,
+    labelSelected: {
+        color: colors.text,
     },
 });
