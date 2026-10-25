@@ -147,7 +147,7 @@ const styles = StyleSheet.create({
     tabBar: {
         height: 60,
         borderTopWidth: 0,
-        shadowColor: colors.cardShadow,
+        shadowColor: colors.black,
         shadowOpacity: 0.1,
         shadowRadius: 10,
     },
@@ -180,7 +180,7 @@ const styles = StyleSheet.create({
         alignItems: "center",
         justifyContent: "center",
         marginTop: -30,
-        shadowColor: colors.cardShadow,
+        shadowColor: colors.black,
         shadowOpacity: 0.25,
         shadowRadius: 15,
         elevation: 12,

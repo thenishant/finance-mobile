@@ -35,7 +35,7 @@ const styles = StyleSheet.create({
         right: spacing.lg,
         alignItems: "center",
         alignSelf: "center",
-        backgroundColor: colors.surfaceElevated,
+        backgroundColor: colors.black,
         borderWidth: StyleSheet.hairlineWidth,
         borderColor: colors.border,
         paddingHorizontal: spacing.lg,

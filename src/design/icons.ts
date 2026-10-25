@@ -51,6 +51,12 @@ export const financeIcons: Record<
         background: `${colors.warning}15`,
     },
 
+    transfer: {
+        icon: "swap-horizontal-outline",
+        color: colors.warning,
+        background: `${colors.warning}15`,
+    },
+
     bank: {
         icon: "card-outline",
         color: colors.primary,
@@ -63,11 +69,6 @@ export const financeIcons: Record<
         background: `${colors.warning}15`,
     },
 
-    transfer: {
-        icon: "swap-horizontal-outline",
-        color: colors.info,
-        background: `${colors.info}15`,
-    },
 
     mail: {
         icon: "mail-outline",

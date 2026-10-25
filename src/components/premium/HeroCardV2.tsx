@@ -57,7 +57,7 @@ export default function HeroCard({
                 style={styles.balance}
             />
 
-            <Body color="textMutedLight">
+            <Body color="text">
                 {title}
             </Body>
 

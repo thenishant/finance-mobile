@@ -189,7 +189,7 @@ const styles = StyleSheet.create({
         padding: 20,
         paddingBottom: 30,
         maxHeight: "75%",
-        shadowColor: colors.cardShadow,
+        shadowColor: colors.black,
         shadowOpacity: 0.7,
         shadowRadius: 20,
         shadowOffset: {width: 0, height: -6},
