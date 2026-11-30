@@ -1,5 +1,4 @@
 import React, {useState} from "react";
-import * as QueryParams from "expo-auth-session/build/QueryParams";
 import * as WebBrowser from "expo-web-browser";
 import {Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View,} from "react-native";
 import {NativeStackScreenProps} from "@react-navigation/native-stack";
@@ -23,6 +22,34 @@ type Props = NativeStackScreenProps<
     AuthStackParamList,
     "Login"
 >;
+
+/**
+ * Reads OAuth redirect parameters from the query string and the
+ * hash fragment. Replaces expo-auth-session's internal QueryParams
+ * module, which is no longer exported.
+ */
+const getQueryParams = (url: string) => {
+    const params: Record<string, string> = {};
+    const [beforeHash, hash = ""] = url.split("#");
+    const query = beforeHash.split("?")[1] ?? "";
+
+    [query, hash].forEach((section) => {
+        section.split("&").forEach((pair) => {
+            if (!pair) {
+                return;
+            }
+            const [rawKey, rawValue = ""] = pair.split("=");
+            params[decodeURIComponent(rawKey)] = decodeURIComponent(
+                rawValue.replace(/\+/g, " "),
+            );
+        });
+    });
+
+    return {
+        params,
+        errorCode: params.error_code ?? params.error ?? null,
+    };
+};
 
 const LoginScreen = ({navigation}: Props) => {
     const {
@@ -99,7 +126,7 @@ const LoginScreen = ({navigation}: Props) => {
                 params,
                 errorCode,
             } =
-                QueryParams.getQueryParams(
+                getQueryParams(
                     result.url,
                 );
 

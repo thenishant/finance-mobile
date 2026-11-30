@@ -8,6 +8,7 @@ import {GroupedTransaction, Transaction,} from "../../../types/transaction";
 import {Body, Label} from "../../../components/typography";
 
 import {colors, spacing,} from "../../../design";
+import {fontSize} from "../../../design/font";
 
 interface ListControl {
     label: string;
@@ -17,14 +18,11 @@ interface ListControl {
 
 interface Props {
     data: GroupedTransaction[];
-
     isLoading: boolean;
     refreshing: boolean;
-
     onRefresh: () => void;
     onDelete: (id: string) => void;
     onPress: (transaction: Transaction) => void;
-
     controls: ListControl[];
 }
 
@@ -75,15 +73,10 @@ export const TransactionList = ({
                             key={control.label}
                             onPress={control.onPress}
                             hitSlop={8}
-                            style={styles.control}
                         >
                             <Label
-                                color={
-                                    control.active
-                                        ? "primary"
-                                        : "muted"
-                                }
-                            >
+                                color={control.active ? "primary" : "muted"}
+                                style={styles.controlLabel}>
                                 {control.label}
                             </Label>
                         </Pressable>
@@ -92,13 +85,8 @@ export const TransactionList = ({
             }
             ListEmptyComponent={
                 <View style={styles.empty}>
-                    <Body weight="regular">
-                        No transactions yet
-                    </Body>
-
-                    <Body color="muted">
-                        Your transactions will appear here.
-                    </Body>
+                    <Body weight="regular">No transactions yet</Body>
+                    <Body color="muted">Your transactions will appear here.</Body>
                 </View>
             }
             renderItem={({item}) => (
@@ -120,13 +108,15 @@ const styles = StyleSheet.create({
 
     controls: {
         flexDirection: "row",
+        fontSize: 50,
         justifyContent: "space-between",
         paddingTop: spacing.xs,
         paddingBottom: spacing.xs,
     },
 
-    control: {
-        paddingVertical: spacing.xs,
+    controlLabel: {
+        fontSize: fontSize.sm,
+        fontWeight: "600",
     },
 
     emptyContent: {

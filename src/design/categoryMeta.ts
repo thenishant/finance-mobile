@@ -6,28 +6,46 @@ const CATEGORY_MAP: Record<
     string,
     { icon: IconName; color: string }
 > = {
-    food: {icon: "restaurant", color: "#F59E0B"},
-    grocery: {icon: "basket", color: "#22C55E"},
-    bills: {icon: "receipt", color: "#3B82F6"},
-    travel: {icon: "airplane", color: "#8B5CF6"},
-    shopping: {icon: "cart", color: "#EC4899"},
-    medical: {icon: "medkit", color: "#EF4444"},
-    home: {icon: "home", color: "#243e15"},
-    leisure: {icon: "game-controller", color: "#6366F1"},
-    insurance: {icon: "shield-checkmark", color: "#0EA5E9"},
-    salary: {icon: "wallet", color: "#22C55E"},
-    alcohol: {icon: "beer", color: "#fe4c00"},
-    entertainment: {icon: "musical-notes", color: "#EC4899"},
-    education: {icon: "school", color: "#c51414"},
-    transportation: {icon: "car", color: "#8B5CF6"},
+    food: {icon: "restaurant", color: "#FBBF24"},
+    grocery: {icon: "basket", color: "#4ADE80"},
+    bills: {icon: "receipt", color: "#38BDF8"},
+    travel: {icon: "airplane", color: "#A78BFA"},
+    shopping: {icon: "cart", color: "#F472B6"},
+    medical: {icon: "medkit", color: "#F87171"},
+    home: {icon: "home", color: "#A3E635"},
+    leisure: {icon: "game-controller", color: "#818CF8"},
+    insurance: {icon: "shield-checkmark", color: "#22D3EE"},
+    salary: {icon: "wallet", color: "#34D399"},
+    alcohol: {icon: "beer", color: "#FB923C"},
+    entertainment: {icon: "musical-notes", color: "#E879F9"},
+    education: {icon: "school", color: "#FB7185"},
+    transportation: {icon: "car", color: "#C084FC"},
 };
 
-const DEFAULT_META: { icon: IconName; color: string } = {
-    icon: "grid",
-    color: "#9CA3AF",
+// Vivid fallbacks for categories without a mapped colour. Each name
+// hashes to a stable slot, so the same category keeps its colour.
+const FALLBACK_PALETTE = [
+    "#60A5FA",
+    "#34D399",
+    "#FBBF24",
+    "#F472B6",
+    "#A78BFA",
+    "#22D3EE",
+    "#FB7185",
+    "#A3E635",
+];
+
+const fallbackColor = (name: string) => {
+    let hash = 0;
+    for (let i = 0; i < name.length; i++) {
+        hash = (hash * 31 + name.charCodeAt(i)) >>> 0;
+    }
+    return FALLBACK_PALETTE[hash % FALLBACK_PALETTE.length];
 };
 
-export const getCategoryMeta = (name: string) => {
+export const getCategoryMeta = (
+    name: string,
+): { icon: IconName; color: string } => {
     const key = name.toLowerCase();
 
     for (const k in CATEGORY_MAP) {
@@ -36,5 +54,5 @@ export const getCategoryMeta = (name: string) => {
         }
     }
 
-    return DEFAULT_META;
+    return {icon: "grid", color: fallbackColor(name)};
 };

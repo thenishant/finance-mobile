@@ -4,7 +4,6 @@ import {
     Platform,
     RefreshControl,
     ScrollView,
-    StatusBar,
     StyleProp,
     View,
     ViewStyle,
@@ -74,11 +73,6 @@ export const AppScreen = ({
 
     const screen = (
         <View style={[{flex: 1, backgroundColor: colors.background}, style,]}>
-            <StatusBar
-                translucent={false}
-                backgroundColor={colors.background}
-                barStyle="light-content"
-            />
             {wrappedContent}
         </View>
     );

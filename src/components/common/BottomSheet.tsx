@@ -1,5 +1,5 @@
 import React from "react";
-import {Modal, Pressable, StyleSheet, View,} from "react-native";
+import {KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, View,} from "react-native";
 
 import {Ionicons} from "@expo/vector-icons";
 
@@ -28,7 +28,17 @@ const BottomSheet = ({
             animationType="slide"
             onRequestClose={onClose}
         >
-            <View style={styles.root}>
+            {/* The sheet is bottom-anchored, so without
+                this the keyboard covers any input it
+                contains. */}
+            <KeyboardAvoidingView
+                style={styles.root}
+                behavior={
+                    Platform.OS === "ios"
+                        ? "padding"
+                        : undefined
+                }
+            >
                 <Pressable
                     style={styles.backdrop}
                     onPress={onClose}
@@ -67,7 +77,7 @@ const BottomSheet = ({
                         {children}
                     </View>
                 </View>
-            </View>
+            </KeyboardAvoidingView>
         </Modal>
     );
 };
@@ -79,7 +89,7 @@ const styles = StyleSheet.create({
     },
 
     backdrop: {
-        ...StyleSheet.absoluteFillObject,
+        ...StyleSheet.absoluteFill,
         backgroundColor: "rgba(0, 0, 0, 0.55)",
     },
 

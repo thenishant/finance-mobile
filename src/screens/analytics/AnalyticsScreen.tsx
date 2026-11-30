@@ -1,7 +1,11 @@
 import React from "react";
-import {ActivityIndicator, StyleSheet, View} from "react-native";
+import {ActivityIndicator, Pressable, StyleSheet, View,} from "react-native";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import {useNavigation} from "@react-navigation/native";
+import {NativeStackNavigationProp} from "@react-navigation/native-stack";
 
 import {AppScreen} from "../../ui";
+import {AppStackParamList} from "../../navigation/AppStack";
 import {Spacer} from "../../components";
 import {Button} from "../../components/Button";
 import {Body, Heading} from "../../components/typography";
@@ -11,9 +15,14 @@ import {CategoryBreakdown} from "./components/CategoryBreakdown";
 
 import {useAnalytics} from "../../hooks/useAnalytics";
 import {useMonthStore} from "../../stores/useMonthStore";
-import {colors, spacing} from "../../design";
+import {colors, radius, spacing} from "../../design";
 
 const AnalyticsScreen = () => {
+    const navigation =
+        useNavigation<
+            NativeStackNavigationProp<AppStackParamList>
+        >();
+
     const {year, month, prevMonth, nextMonth} =
         useMonthStore();
 
@@ -79,12 +88,36 @@ const AnalyticsScreen = () => {
     return (
         <AppScreen keyboard={false}>
             <View style={styles.container}>
-                <MonthSelector
-                    year={year}
-                    month={month}
-                    onPrevious={prevMonth}
-                    onNext={nextMonth}
-                />
+                <View style={styles.topBar}>
+                    <View style={styles.monthSelector}>
+                        <MonthSelector
+                            year={year}
+                            month={month}
+                            onPrevious={prevMonth}
+                            onNext={nextMonth}
+                        />
+                    </View>
+
+                    <Pressable
+                        onPress={() =>
+                            navigation.navigate("Budgets")
+                        }
+                        hitSlop={10}
+                        accessibilityRole="button"
+                        accessibilityLabel="Budgets"
+                        style={({pressed}) => [
+                            styles.budgetsButton,
+                            pressed && styles.pressed,
+                        ]}
+                    >
+                        <Ionicons
+                            name="pie-chart-outline"
+                            size={20}
+                            color={colors.text}
+                        />
+                    </Pressable>
+                </View>
+
                 {body}
             </View>
         </AppScreen>
@@ -97,6 +130,32 @@ const styles = StyleSheet.create({
     container: {
         flex: 1,
         minHeight: 0,
+    },
+
+    topBar: {
+        flexDirection: "row",
+        alignItems: "center",
+        marginBottom: spacing.sm,
+    },
+
+    monthSelector: {
+        flex: 1,
+    },
+
+    budgetsButton: {
+        width: 40,
+        height: 40,
+        marginLeft: spacing.sm,
+        borderRadius: radius.sm,
+        borderWidth: 1,
+        borderColor: colors.border,
+        backgroundColor: colors.surface,
+        alignItems: "center",
+        justifyContent: "center",
+    },
+
+    pressed: {
+        opacity: 0.7,
     },
 
     center: {

@@ -4,6 +4,7 @@ import "react-native-reanimated";
 import React from "react";
 import {GestureHandlerRootView} from "react-native-gesture-handler";
 import {SafeAreaProvider} from "react-native-safe-area-context";
+import {StatusBar} from "expo-status-bar";
 
 import {BottomSheetModalProvider} from "@gorhom/bottom-sheet";
 
@@ -41,6 +42,7 @@ export default function App() {
                             persister: asyncStoragePersister,
                         }}
                     >
+                        <StatusBar style="light"/>
                         <AuthBootstrap/>
                         <RootNavigator/>
                         <Toast/>

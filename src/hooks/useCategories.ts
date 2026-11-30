@@ -12,3 +12,14 @@ export const useCategories = () => {
         enabled: !!token
     });
 };
+
+export const useLeafCategories = () => {
+
+    const {token} = useAuth();
+
+    return useQuery({
+        queryKey: ["categories", "leaf"],
+        queryFn: categoryService.getLeaf,
+        enabled: !!token
+    });
+};

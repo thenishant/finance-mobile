@@ -1,40 +1,42 @@
-import React from "react";
-import {Modal, Pressable, StyleSheet, View} from "react-native";
+import React, {useState} from "react";
+import {Modal, Pressable, ScrollView, StyleSheet, View,} from "react-native";
 import {SafeAreaView} from "react-native-safe-area-context";
 import {Ionicons} from "@expo/vector-icons";
 
 import {Body, Heading} from "../../../components/typography";
 import {colors, spacing} from "../../../design";
-import {SelectableOption} from "../../../components/common/ui";
 import {Button} from "../../../components/Button";
 
-export interface FilterOption {
+type FilterOption = {
     label: string;
     selected: boolean;
     onPress: () => void;
-    icon?: any;
-}
+};
 
-export interface Filter {
+type FilterGroup = {
     title: string;
     options: FilterOption[];
-}
+};
 
-interface Props {
+type Props = {
     visible: boolean;
-    filter: Filter;
+    filters: FilterGroup[];
     onClose: () => void;
-    onReset?: () => void;
-    onApply?: () => void;
-}
+    onReset: () => void;
+    onApply: () => void;
+};
 
 export const TransactionFilterSection = ({
                                              visible,
-                                             filter,
+                                             filters,
                                              onClose,
                                              onReset,
                                              onApply,
                                          }: Props) => {
+    const [activeIndex, setActiveIndex] = useState(0);
+
+    const activeFilter = filters[activeIndex] ?? filters[0];
+
     return (
         <Modal
             visible={visible}
@@ -61,7 +63,6 @@ export const TransactionFilterSection = ({
 
                     <Pressable
                         onPress={onReset}
-                        disabled={!onReset}
                         hitSlop={8}
                     >
                         <Body
@@ -75,36 +76,88 @@ export const TransactionFilterSection = ({
 
                 <View style={styles.content}>
                     <View style={styles.sidebar}>
-                        <View style={styles.sidebarItem}>
-                            <Body weight="semibold" color="primary">
-                                Type
-                            </Body>
-                        </View>
+                        {filters.map((filter, index) => {
+                            const active = index === activeIndex;
+
+                            return (
+                                <Pressable
+                                    key={filter.title}
+                                    onPress={() =>
+                                        setActiveIndex(index)
+                                    }
+                                    style={[
+                                        styles.sidebarItem,
+                                        active &&
+                                        styles.sidebarItemActive,
+                                    ]}
+                                >
+                                    <Body
+                                        weight={
+                                            active
+                                                ? "semibold"
+                                                : "regular"
+                                        }
+                                        color={active ? "primary" : "textSecondary"}
+                                    >
+                                        {filter.title}
+                                    </Body>
+                                </Pressable>
+                            );
+                        })}
                     </View>
 
-                    <View style={styles.optionsPane}>
-                        {filter.options.map(option => (
-                            <SelectableOption
+                    <ScrollView
+                        style={styles.optionsPane}
+                        contentContainerStyle={
+                            styles.optionsContent
+                        }
+                        showsVerticalScrollIndicator={false}
+                    >
+                        {activeFilter?.options.map(option => (
+                            <Pressable
                                 key={option.label}
-                                label={option.label}
-                                selected={option.selected}
                                 onPress={option.onPress}
-                            />
+                                style={styles.option}
+                            >
+                                <Body
+                                    weight={
+                                        option.selected
+                                            ? "semibold"
+                                            : "regular"
+                                    }
+                                >
+                                    {option.label}
+                                </Body>
+
+                                <View
+                                    style={[
+                                        styles.radio,
+                                        option.selected &&
+                                        styles.radioSelected,
+                                    ]}
+                                >
+                                    {option.selected && (
+                                        <View
+                                            style={
+                                                styles.radioDot
+                                            }
+                                        />
+                                    )}
+                                </View>
+                            </Pressable>
                         ))}
-                    </View>
+                    </ScrollView>
                 </View>
 
-                {onApply && (
-                    <View style={styles.footer}>
-                        <Button
-                            title="Apply filters"
-                            variant="primary"
-                            size="lg"
-                            onPress={onApply}
-                            fullWidth
-                        />
-                    </View>
-                )}
+                <View style={styles.footer}>
+                    <Button
+                        title="Apply filters"
+                        variant="primary"
+                        size="lg"
+                        onPress={onApply}
+                        fullWidth
+                    />
+                </View>
             </SafeAreaView>
         </Modal>
     );
@@ -139,25 +192,64 @@ const styles = StyleSheet.create({
     },
 
     sidebar: {
-        width: "25%",
+        width: "40%",
         backgroundColor: colors.surface,
         paddingTop: spacing.md,
-        borderRightWidth: StyleSheet.hairlineWidth,
+        // borderRightWidth: StyleSheet.hairlineWidth,
         borderRightColor: colors.border,
     },
 
     sidebarItem: {
-        minHeight: spacing.xl,
+        minHeight: 64,
         justifyContent: "center",
         paddingHorizontal: spacing.lg,
         borderLeftWidth: 4,
+        borderLeftColor: "transparent",
+    },
+
+    sidebarItemActive: {
+        backgroundColor: colors.background,
         borderLeftColor: colors.primary,
     },
 
     optionsPane: {
         flex: 1,
-        paddingHorizontal: spacing.lg,
-        paddingTop: spacing.md,
+    },
+
+    optionsContent: {
+        padding: spacing.lg,
+        gap: spacing.sm,
+    },
+
+    option: {
+        minHeight: 52,
+        flexDirection: "row",
+        alignItems: "center",
+        justifyContent: "space-between",
+        paddingVertical: spacing.sm,
+        borderBottomWidth: StyleSheet.hairlineWidth,
+        borderBottomColor: colors.border,
+    },
+
+    radio: {
+        width: 22,
+        height: 22,
+        borderRadius: 11,
+        alignItems: "center",
+        justifyContent: "center",
+        borderWidth: 1.5,
+        borderColor: colors.textMuted,
+    },
+
+    radioSelected: {
+        borderColor: colors.primary,
+    },
+
+    radioDot: {
+        width: 12,
+        height: 12,
+        borderRadius: 6,
+        backgroundColor: colors.primary,
     },
 
     footer: {

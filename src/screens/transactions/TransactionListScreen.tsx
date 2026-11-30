@@ -22,6 +22,7 @@ import {SortOption} from "../../components/common/ui";
 
 import {useMonthStore} from "../../stores/useMonthStore";
 import MonthSelector from "../../components/common/ui/MonthSelector";
+import {useAccounts} from "../../hooks/useAccounts";
 
 type Sheet = "filter" | "sort" | null;
 
@@ -53,24 +54,11 @@ const TransactionListScreen = () => {
     const [refreshing, setRefreshing] =
         useState(false);
 
-    const {
-        transactions,
-        isLoading,
-        refresh,
-        deleteTransaction,
-    } = useTransactions({
-        year,
-        month,
-        sortBy,
-        filters,
-    });
+    const {transactions, isLoading, refresh, deleteTransaction,} = useTransactions({year, month, sortBy, filters,});
+    const {data: accounts = []} = useAccounts();
+    const grouped = useGroupedTransactions(transactions, sortBy,);
 
-    const grouped = useGroupedTransactions(
-        transactions,
-        sortBy,
-    );
-
-    const hasFilter = Boolean(filters.type);
+    const hasFilter = Boolean(filters.type || filters.accountId);
 
     const handleRefresh = async () => {
         setRefreshing(true);
@@ -123,14 +111,41 @@ const TransactionListScreen = () => {
         setSheet(null);
     };
 
+    const accountFilter = {
+        title: "ACCOUNT",
+        options: [
+            {
+                label: "All accounts",
+                selected: !pendingFilters.accountId,
+                onPress: () =>
+                    setPendingFilters(current => ({
+                        ...current,
+                        accountId: undefined,
+                    })),
+            },
+
+            ...accounts.map(account => ({
+                label: account.name,
+                selected:
+                    pendingFilters.accountId === account.id,
+                onPress: () =>
+                    setPendingFilters(current => ({
+                        ...current,
+                        accountId:
+                            current.accountId === account.id
+                                ? undefined
+                                : account.id,
+                    })),
+            })),
+        ],
+    };
+
     const transactionTypeFilter = {
         title: "TRANSACTION TYPE",
-
         options: [
             {
                 label: "All",
                 selected: !pendingFilters.type,
-
                 onPress: () =>
                     setPendingFilters(
                         current => ({
@@ -164,17 +179,14 @@ const TransactionListScreen = () => {
         ],
     };
 
-    const controls = [
-        {
-            label: "Filter",
-            onPress: openFilter,
-            active: hasFilter,
-        },
-        {
-            label: "Sort",
-            onPress: openSort,
-        },
-    ];
+    const controls = [{
+        label: "Filter",
+        onPress: openFilter,
+        active: hasFilter,
+    }, {
+        label: "Sort",
+        onPress: openSort,
+    }];
 
     return (
         <AppScreen>
@@ -196,10 +208,12 @@ const TransactionListScreen = () => {
                 onPress={handleTransactionPress}
                 controls={controls}
             />
-
             <TransactionFilterSection
                 visible={sheet === "filter"}
-                filter={transactionTypeFilter}
+                filters={[
+                    transactionTypeFilter,
+                    accountFilter,
+                ]}
                 onClose={() => setSheet(null)}
                 onReset={resetFilters}
                 onApply={applyFilters}

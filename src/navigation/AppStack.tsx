@@ -10,6 +10,7 @@ import {CreateAccountScreen} from "../screens/accounts/CreateAccountScreen";
 import {CreateCategoryScreen} from "../screens/categories/CreateCategoryScreen";
 import {InvestmentScreen} from "../screens/investment/InvestmentScreen";
 import {AccountSettingsScreen} from "../screens/settings/AccountSettingsScreen";
+import {BudgetsScreen} from "../screens/budgets/BudgetsScreen";
 
 import {Transaction, TransactionType} from "../types/transaction";
 import TransactionDetailScreen from "../screens/transactions/TransactionDetailScreen";
@@ -29,6 +30,7 @@ export type AppStackParamList = {
     CreateCategory: { type: TransactionType };
     Investment: undefined;
     AccountSettings: undefined;
+    Budgets: undefined;
 };
 
 const Stack =
@@ -81,6 +83,7 @@ export const AppStack = () => {
             <Stack.Screen
                 name="AccountDetail"
                 component={AccountDetailScreen}
+                options={{title: "Account"}}
             />
 
             <Stack.Screen
@@ -112,6 +115,14 @@ export const AppStack = () => {
                 component={InvestmentScreen}
                 options={{
                     title: "Investment",
+                }}
+            />
+
+            <Stack.Screen
+                name="Budgets"
+                component={BudgetsScreen}
+                options={{
+                    title: "Budgets",
                 }}
             />
 

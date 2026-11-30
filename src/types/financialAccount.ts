@@ -1,39 +1,10 @@
-export const ACCOUNT_TYPE_LABELS: Record<
-
-    FinancialAccountType,
-    string
-
-> = {
-
-    BANK_ACCOUNT: "Bank",
-
-    CREDIT_CARD: "Credit Card",
-
-    DEBIT_CARD: "Debit Card",
-
-    CASH: "Cash",
-
-    INVESTMENT: "Investment",
-
-    LOAN: "Loan",
-
-    WALLET: "Wallet",
-
-};
 export type FinancialAccountType =
-
     | "BANK_ACCOUNT"
-
     | "CREDIT_CARD"
-
     | "DEBIT_CARD"
-
     | "CASH"
-
     | "INVESTMENT"
-
     | "LOAN"
-
     | "WALLET";
 
 export const ACCOUNT_TYPE_OPTIONS = [

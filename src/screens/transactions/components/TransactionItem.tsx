@@ -1,7 +1,7 @@
 import React, {useRef} from "react";
 import {Alert, StyleSheet, Text, TouchableOpacity, View,} from "react-native";
 
-import {Swipeable} from "react-native-gesture-handler";
+import ReanimatedSwipeable, {type SwipeableMethods} from "react-native-gesture-handler/ReanimatedSwipeable";
 
 import AppIcon from "../../../components/common/AppIcon";
 import ListRow from "../../../components/common/ListRow";
@@ -62,7 +62,7 @@ export const TransactionItem = ({
                                     onPress,
                                 }: Props) => {
     const swipeRef =
-        useRef<Swipeable>(null);
+        useRef<SwipeableMethods>(null);
 
     const handleDelete = () => {
         Alert.alert(
@@ -88,7 +88,7 @@ export const TransactionItem = ({
     const metadata = [category?.parent?.name, category?.name, account,].filter(Boolean);
 
     return (
-        <Swipeable
+        <ReanimatedSwipeable
             ref={swipeRef}
             renderRightActions={() => (
                 <TouchableOpacity
@@ -101,47 +101,50 @@ export const TransactionItem = ({
             )}
             overshootRight={false}
         >
-            <ListRow
-                onPress={onPress}
-                left={<AppIcon type={iconType}/>}
-                title={
-                    <View style={styles.titleRow}>
-                        <Body
-                            weight="regular"
-                            numberOfLines={1}
-                            ellipsizeMode="tail">
-                            {titleText}
-                        </Body>
+            {/* Opaque backing so the delete action stays hidden until swiped. */}
+            <View style={styles.swipeContent}>
+                <ListRow
+                    onPress={onPress}
+                    left={<AppIcon type={iconType}/>}
+                    title={
+                        <View style={styles.titleRow}>
+                            <Body
+                                weight="regular"
+                                numberOfLines={1}
+                                ellipsizeMode="tail">
+                                {titleText}
+                            </Body>
 
-                        {needsCategoryReview && (
-                            <View style={styles.reviewBadge}>
-                                <Text style={styles.reviewText}>
-                                    Review
-                                </Text>
-                            </View>
-                        )}
-                    </View>
-                }
-                subtitle={
-                    metadata.length > 0 ? (
-                        <Caption
-                            color="textSecondary"
-                            numberOfLines={1}
-                            ellipsizeMode="tail"
-                        >
-                            {metadata.join(" • ")}
-                        </Caption>
-                    ) : undefined
-                }
-                trailing={
-                    <AmountText
-                        value={amount}
-                        color={icon.color}
-                        style={styles.amount}
-                    />
-                }
-            />
-        </Swipeable>
+                            {needsCategoryReview && (
+                                <View style={styles.reviewBadge}>
+                                    <Text style={styles.reviewText}>
+                                        Review
+                                    </Text>
+                                </View>
+                            )}
+                        </View>
+                    }
+                    subtitle={
+                        metadata.length > 0 ? (
+                            <Caption
+                                color="textSecondary"
+                                numberOfLines={1}
+                                ellipsizeMode="tail"
+                            >
+                                {metadata.join(" • ")}
+                            </Caption>
+                        ) : undefined
+                    }
+                    trailing={
+                        <AmountText
+                            value={amount}
+                            color={icon.color}
+                            style={styles.amount}
+                        />
+                    }
+                />
+            </View>
+        </ReanimatedSwipeable>
     );
 };
 
@@ -171,6 +174,9 @@ const styles = StyleSheet.create({
         fontWeight: "regular"
     },
 
+    swipeContent: {
+        backgroundColor: colors.surface,
+    },
     deleteButton: {
         justifyContent: "center",
         alignItems: "center",

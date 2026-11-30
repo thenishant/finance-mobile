@@ -1,6 +1,6 @@
 import {api} from "./api";
 import {unwrap} from "./base";
-import {CategoryTree} from "../types/category";
+import {CategoryTree, LeafCategory} from "../types/category";
 import {TransactionType} from "../types/transaction";
 
 export const categoryService = {
@@ -10,9 +10,9 @@ export const categoryService = {
         return unwrap<CategoryTree[]>(res);
     },
 
-    async getLeaf() {
+    async getLeaf(): Promise<LeafCategory[]> {
         const res = await api.get("/categories/leaf");
-        return unwrap(res);
+        return unwrap<LeafCategory[]>(res) ?? [];
     },
 
     async createGroup(data: {

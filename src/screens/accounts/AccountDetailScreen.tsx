@@ -1,20 +1,30 @@
 import React from "react";
-import {
-    ActivityIndicator,
-    FlatList,
-    StyleSheet,
-    Text,
-    View,
-} from "react-native";
-import {SafeAreaView} from "react-native-safe-area-context";
-import {
-    RouteProp,
-    useRoute,
-} from "@react-navigation/native";
+import {ActivityIndicator, StyleSheet, View,} from "react-native";
+import {RouteProp, useRoute,} from "@react-navigation/native";
 
+import {AppScreen} from "../../ui";
+import AppIcon from "../../components/common/AppIcon";
+import {AmountText, Body, Caption, Heading, Label,} from "../../components/typography";
+import {Spacer} from "../../components";
 import {useAccount} from "../../hooks/useAccount";
 import {useAccountTransactions} from "../../hooks/useAccountTransactions";
 import {ACCOUNT_TYPE_OPTIONS} from "../../types/financialAccount";
+import {financeIcons, FinanceIconType} from "../../design/icons";
+import {colors, radius, spacing} from "../../design";
+import {formatCurrency} from "../../utils/currency";
+
+const transactionIcon = (type: string): FinanceIconType => {
+    switch (type) {
+        case "INCOME":
+            return "income";
+        case "INVESTMENT":
+            return "investment";
+        case "TRANSFER":
+            return "transfer";
+        default:
+            return "expense";
+    }
+};
 
 type RouteParams = {
     AccountDetail: {
@@ -31,32 +41,13 @@ const DetailRow = ({
     value: string;
     isLast?: boolean;
 }) => (
-    <View
-        style={[
-            styles.row,
-            isLast && styles.lastRow,
-        ]}
-    >
-        <Text style={styles.label}>
-            {label}
-        </Text>
-
-        <Text style={styles.value}>
-            {value}
-        </Text>
+    <View style={[styles.row, !isLast && styles.rowDivider]}>
+        <Body color="textSecondary">{label}</Body>
+        <Body weight="semibold">{value}</Body>
     </View>
 );
 
-const formatCurrency = (
-    amount?: string | null
-) => {
-    return `₹${Number(
-        amount ?? 0
-    ).toLocaleString("en-IN")}`;
-};
-
 export const AccountDetailScreen = () => {
-
     const route =
         useRoute<
             RouteProp<
@@ -65,8 +56,7 @@ export const AccountDetailScreen = () => {
             >
         >();
 
-    const {accountId} =
-        route.params;
+    const {accountId} = route.params;
 
     const {
         data: account,
@@ -75,302 +65,195 @@ export const AccountDetailScreen = () => {
 
     const {
         data: transactions = [],
-    } =
-        useAccountTransactions(
-            accountId
-        );
-
-    const accountTypeLabel =
-        ACCOUNT_TYPE_OPTIONS.find(
-            option => option.value === account?.type
-        )?.label ?? account?.type;
-
-    const balanceMeta = account?.creditLimit
-        ? `Credit Limit ${formatCurrency(account.creditLimit)}`
-        : "Available Balance";
+    } = useAccountTransactions(accountId);
 
     if (isLoading || !account) {
         return (
-            <SafeAreaView
-                style={
-                    styles.loadingContainer
-                }
-            >
-                <ActivityIndicator
-                    size="large"
-                />
-            </SafeAreaView>
+            <AppScreen keyboard={false}>
+                <View style={styles.center}>
+                    <ActivityIndicator color={colors.primary}/>
+                </View>
+            </AppScreen>
         );
     }
 
+    const accountTypeLabel =
+        ACCOUNT_TYPE_OPTIONS.find(
+            option => option.value === account.type
+        )?.label ?? account.type;
+
+    const iconType = account.type === "BANK_ACCOUNT" ? "bank" : "creditCard";
+
+    const balanceMeta = account.creditLimit
+        ? `Credit limit ${formatCurrency(Number(account.creditLimit))}`
+        : "Available balance";
+
     const rows = [
-        {
-            label: "Type",
-            value: accountTypeLabel,
-        },
+        {label: "Type", value: accountTypeLabel},
         account.institutionName
-            ? {
-                label:
-                    "Institution",
-                value:
-                account.institutionName,
-            }
+            ? {label: "Institution", value: account.institutionName}
             : null,
         account.last4
-            ? {
-                label: "Last 4",
-                value:
-                account.last4,
-            }
+            ? {label: "Last 4", value: `••${account.last4}`}
             : null,
         account.creditLimit
-            ? {
-                label:
-                    "Credit Limit",
-                value:
-                    formatCurrency(
-                        account.creditLimit
-                    ),
-            }
+            ? {label: "Credit limit", value: formatCurrency(Number(account.creditLimit))}
             : null,
-    ].filter(Boolean);
+    ].filter((row): row is {label: string; value: string} => row !== null);
 
     return (
-        <SafeAreaView
-            edges={["left", "right", "bottom"]}
-            style={styles.container}
-        >
-            <View
-                style={styles.content}
-            >
-                <View style={styles.hero}>
-                    <Text style={styles.accountName}>
-                        {account.nickname ?? account.name}
-                    </Text>
+        <AppScreen scroll keyboard={false} safeArea={false}>
+            <View style={styles.hero}>
+                <View style={styles.heroHeader}>
+                    <View style={styles.iconTile}>
+                        <AppIcon type={iconType}/>
+                    </View>
 
-                    <Text style={styles.accountType}>
-                        {accountTypeLabel}
-                    </Text>
-
-                    <Text style={styles.balance}>
-                        {formatCurrency(account.balance)}
-                    </Text>
-
-                    <Text style={styles.balanceMeta}>
-                        {balanceMeta}
-                    </Text>
+                    <View style={styles.heroTitle}>
+                        <Heading>{account.nickname ?? account.name}</Heading>
+                        <Caption color="textSecondary">{accountTypeLabel}</Caption>
+                    </View>
                 </View>
 
-                <View
-                    style={styles.card}
-                >
-                    {rows.map(
-                        (
-                            row: any,
-                            index
-                        ) => (
-                            <DetailRow
-                                key={
-                                    row.label
-                                }
-                                label={
-                                    row.label
-                                }
-                                value={
-                                    row.value
-                                }
-                                isLast={
-                                    index ===
-                                    rows.length -
-                                    1
-                                }
-                            />
-                        )
-                    )}
-                </View>
+                <Spacer size="lg"/>
 
-                <Text
-                    style={styles.sectionTitle}
-                >
-                    Latest Activity
-                </Text>
+                <AmountText value={Number(account.balance)} style={styles.balance}/>
 
-                <View
-                    style={styles.card}
-                >
-                    {transactions.length ===
-                    0 ? (
-                        <Text
-                            style={
-                                styles.empty
-                            }
-                        >
-                            No
-                            transactions
-                            found
-                        </Text>
-                    ) : (
-                        <FlatList
-                            scrollEnabled={false}
-                            data={transactions}
-                            keyExtractor={(item) => item.id}
-                            renderItem={({item, index}) => (
-                                <View
-                                    style={[
-                                        styles.transactionRow,
-                                        index === transactions.length - 1 && styles.transactionListLastRow,
-                                    ]}
-                                >
-                                    <View>
-                                        <Text style={styles.transactionName}>
-                                            {item.note ?? item.category?.name ?? item.type}
-                                        </Text>
-                                        <Text style={styles.transactionMeta}>
-                                            {item.category?.name ?? item.type.replaceAll("_", " ")}
-                                        </Text>
-                                    </View>
-                                    <Text style={styles.transactionAmount}>
-                                        ₹{Number(item.amount).toLocaleString("en-IN")}
-                                    </Text>
-                                </View>
-                            )}
-                        />
-                    )}
-                </View>
+                <Caption color="textSecondary">{balanceMeta}</Caption>
             </View>
-        </SafeAreaView>
+
+            <Spacer size="lg"/>
+
+            <View style={styles.card}>
+                {rows.map((row, index) => (
+                    <DetailRow
+                        key={row.label}
+                        label={row.label}
+                        value={row.value}
+                        isLast={index === rows.length - 1}
+                    />
+                ))}
+            </View>
+
+            <Spacer size="lg"/>
+
+            <Label color="textMuted" style={styles.sectionLabel}>
+                LATEST ACTIVITY
+            </Label>
+
+            <View style={styles.card}>
+                {transactions.length === 0 ? (
+                    <View style={styles.empty}>
+                        <Body color="textSecondary">No transactions yet</Body>
+                    </View>
+                ) : (
+                    transactions.map((item, index) => {
+                        const iconType = transactionIcon(item.type);
+                        const icon = financeIcons[iconType];
+                        const title = item.note?.trim() || item.category?.name || "Unknown";
+                        const metadata = [item.category?.parent?.name, item.category?.name].filter(Boolean);
+
+                        return (
+                            <View
+                                key={item.id}
+                                style={[
+                                    styles.row,
+                                    index !== transactions.length - 1 && styles.rowDivider,
+                                ]}
+                            >
+                                <AppIcon type={iconType}/>
+
+                                <View style={styles.transactionText}>
+                                    <Body numberOfLines={1}>
+                                        {title}
+                                    </Body>
+                                    {metadata.length > 0 && (
+                                        <Caption color="textSecondary" numberOfLines={1}>
+                                            {metadata.join(" • ")}
+                                        </Caption>
+                                    )}
+                                </View>
+
+                                <AmountText
+                                    value={Number(item.amount)}
+                                    color={icon.color}
+                                    style={styles.transactionAmount}
+                                />
+                            </View>
+                        );
+                    })
+                )}
+            </View>
+        </AppScreen>
     );
 };
 
 const styles = StyleSheet.create({
-    container: {
+    center: {
         flex: 1,
-        backgroundColor:
-            "#F5F7FA",
-    },
-
-    loadingContainer: {
-        flex: 1,
-        justifyContent:
-            "center",
         alignItems: "center",
+        justifyContent: "center",
     },
-
-    content: {
-        flex: 1,
-        padding: 16,
-    },
-
     hero: {
-        backgroundColor: "#FFFFFF",
-        borderRadius: 16,
-        paddingHorizontal: 20,
-        paddingVertical: 16,
-        marginBottom: 16,
+        backgroundColor: colors.surface,
+        borderRadius: radius.lg,
+        borderWidth: 1,
+        borderColor: colors.divider,
+        padding: spacing.lg,
     },
-
-    accountName: {
-        fontSize: 20,
-        fontWeight: "700",
-        color: "#111827",
+    heroHeader: {
+        flexDirection: "row",
+        alignItems: "center",
+        gap: spacing.md,
     },
-
-    accountType: {
-        marginTop: 4,
-        fontSize: 13,
-        color: "#6B7280",
-        textTransform: "capitalize",
+    heroTitle: {
+        flex: 1,
+        gap: spacing.xxs,
     },
-
+    iconTile: {
+        width: 48,
+        height: 48,
+        borderRadius: radius.md,
+        backgroundColor: colors.overlayMedium,
+        alignItems: "center",
+        justifyContent: "center",
+    },
     balance: {
-        marginTop: 16,
         fontSize: 34,
-        fontWeight: "800",
-        color: "#111827",
+        lineHeight: 40,
     },
-
-    balanceMeta: {
-        marginTop: 8,
-        fontSize: 13,
-        color: "#6B7280",
-    },
-
     card: {
-        backgroundColor:
-            "#FFFFFF",
-        borderRadius: 12,
-        paddingHorizontal: 16,
-        paddingVertical: 4,
-        marginBottom: 16,
+        backgroundColor: colors.surface,
+        borderRadius: radius.lg,
+        borderWidth: 1,
+        borderColor: colors.divider,
+        paddingHorizontal: spacing.lg,
     },
-
     row: {
         flexDirection: "row",
-        justifyContent:
-            "space-between",
         alignItems: "center",
-        paddingVertical: 14,
-        borderBottomWidth: 1,
-        borderBottomColor:
-            "#F3F4F6",
-    },
-
-    lastRow: {
-        borderBottomWidth: 0,
-    },
-
-    label: {
-        color: "#6B7280",
-        fontSize: 14,
-    },
-
-    value: {
-        color: "#111827",
-        fontSize: 14,
-        fontWeight: "600",
-    },
-
-    sectionTitle: {
-        fontSize: 16,
-        fontWeight: "700",
-        color: "#111827",
-        marginBottom: 8,
-    },
-
-    transactionRow: {
-        flexDirection: "row",
         justifyContent: "space-between",
-        alignItems: "center",
-        paddingVertical: 14,
-        borderBottomWidth: 1,
-        borderBottomColor: "#F3F4F6",
+        gap: spacing.md,
+        paddingVertical: spacing.md,
     },
-
-    transactionListLastRow: {
-        borderBottomWidth: 0,
+    rowDivider: {
+        borderBottomWidth: StyleSheet.hairlineWidth,
+        borderBottomColor: colors.border,
     },
-
-    transactionName: {
-        fontSize: 14,
-        color: "#111827",
+    transactionText: {
         flex: 1,
+        gap: spacing.xxs,
     },
-
-    transactionMeta: {
-        marginTop: 2,
-        fontSize: 12,
-        color: "#6B7280",
+    sectionLabel: {
+        paddingHorizontal: spacing.xs,
+        marginBottom: spacing.sm,
     },
-
     transactionAmount: {
-        fontSize: 14,
-        fontWeight: "700",
-        color: "#111827",
+        fontSize: 15,
+        lineHeight: 20,
     },
-
     empty: {
-        textAlign: "center",
-        paddingVertical: 16,
-        color: "#6B7280",
+        alignItems: "center",
+        paddingVertical: spacing.lg,
     },
 });

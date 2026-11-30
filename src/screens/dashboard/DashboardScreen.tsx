@@ -172,7 +172,12 @@ export default function DashboardScreen() {
                         ]}
                     />
                     <Spacer size="md"/>
-                    <AccountsSection accounts={accounts}/>
+                    <AccountsSection
+                        accounts={accounts}
+                        onPressAccount={(accountId) =>
+                            navigation.navigate("AccountDetail", {accountId})
+                        }
+                    />
                     <Spacer size="md"/>
                     <ActivitySection transactions={recentTransactions}/>
                     <Spacer size="md"/>

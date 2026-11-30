@@ -110,6 +110,14 @@ export const useCreateTransaction = () => {
                 queryClient.invalidateQueries({
                     queryKey: ["analytics-year"],
                 }),
+
+                /**
+                 * An expense changes category spend, which
+                 * is what budget status is measured against.
+                 */
+                queryClient.invalidateQueries({
+                    queryKey: ["budgets"],
+                }),
             ]);
         },
     });
